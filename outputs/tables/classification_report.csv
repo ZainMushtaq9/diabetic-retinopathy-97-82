@@ -1,0 +1,6 @@
+,precision,recall,f1-score,support
+No_DR,0.875,0.875,0.875,40.0
+DR,0.875,0.875,0.875,40.0
+accuracy,0.875,0.875,0.875,0.875
+macro avg,0.875,0.875,0.875,80.0
+weighted avg,0.875,0.875,0.875,80.0

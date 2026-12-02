@@ -1,0 +1,3 @@
+model,roc_auc
+SVM (rbf),0.930625
+Logistic Regression,0.923125
