@@ -1,0 +1,12 @@
+Best model: SVM (rbf)
+Test accuracy: 0.8750 (70/80)
+Test size n=80
+Logistic Regression accuracy: 0.8250
+SVM (rbf) accuracy: 0.8750
+Precision (macro): 0.8750
+Recall (macro): 0.8750
+F1 (macro): 0.8750
+Dummy majority-class accuracy: 0.5000
+LogReg 5-fold CV accuracy (train): 0.8969 std 0.0159
+SVM 5-fold CV accuracy (train): 0.9313 std 0.0159
+Features: HOG (64x64 gray, 9 orientations, 16x16 cells) + 16-bin colour histograms x3 channels; PCA 50 components fitted on train only. Split: 80/20 stratified, seed 42.
