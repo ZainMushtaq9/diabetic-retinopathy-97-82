@@ -1,36 +1,48 @@
-# Diabetic Retinopathy Detection — Small Verified Run
-An ML notebook, with a full 30-cell EDA,
-model training and validation.
-The baseline is a DenseNet121 transfer-learning model on the full 3,664-image dataset, which needs a GPU. This run uses the documented small verified run instead: handcrafted features (HOG + colour histograms) + PCA + Logistic Regression / SVM on a stratified subsample of 400 images (200 No_DR, 200 DR). Everything reported here is measured on that subsample.
-- **Dataset:** Diabetic Retinopathy 224x224 Gaussian Filtered — 3,664 images in 5 grades; subsample here is 200 No_DR + 200 DR (DR pools Mild, Moderate, Severe, Proliferate_DR)
-- **Notebook:** `diabetic-retinopathy-97-82.ipynb` (42 code cells, 0 markdown cells, executed, no errors)
-- **Full report:** `REPORT.md`
-## Results (verified, test set n=80, seed 42)
-| Model | Accuracy | Precision (macro) | Recall (macro) | F1 (macro) | ROC-AUC |
-|---|---|---|---|---|---|
-| **SVM (rbf)** | **0.8750** | 0.8750 | 0.8750 | 0.8750 | 0.9306 |
-| Logistic Regression | 0.8250 | 0.8258 | 0.8250 | 0.8249 | 0.9231 |
-Per class (SVM): No_DR: precision 0.875, recall 0.875, F1 0.875; DR: 0.875 / 0.875 / 0.875. Confusion matrix (test, n=80): [[35, 5], [5, 35]].
-5-fold CV on the training set: SVM mean **0.9313**, std 0.0159; Logistic Regression mean **0.8969**, std 0.0159. Majority-class dummy baseline: 0.5000. Strongest features by correlation with the label: hog_81 (0.756), hog_0 (0.745), hog_315 (0.741).
+# Diabetic Retinopathy Detection from Retinal Fundus Images
+
+Binary classification of retinal fundus images: **No_DR (0)** vs **DR — diabetic retinopathy (1)**.
+
+## Result
+
+| Model | Test accuracy | ROC AUC | CV score |
+|---|---:|---:|---:|
+| SVM rbf | **0.8625** | 0.9244 | 0.9278 |
+| XGBoost | **0.8625** | 0.9281 | — |
+| KNN k = 5 | **0.8625** | 0.9353 | — |
+| Random Forest | 0.8500 | 0.9178 | — |
+| Logistic Regression | 0.8375 | 0.9294 | — |
+
+Three models tie at test accuracy **0.8625** on the 80-image test set (69 of 80 correct). The notebook's best model is **SVM rbf**: it is first among the tied models, and it is the only model with a measured 5-fold cross-validation score — **0.9278** (std 0.0163; folds 0.9219, 0.9531, 0.9219, 0.9375, 0.9048). KNN k = 5 has the highest ROC AUC, **0.9353**. The majority-class baseline is 0.5000.
+
+The repository name carries the digits 97-82. The measured test accuracy in this run is **0.8625**, and 0.8625 is the number used everywhere here.
+
+## How it works
+
+- **Data:** 400 retinal fundus images, 200 No_DR + 200 DR. One duplicate row removed during cleaning → 399 rows used.
+- **Features (381 per image):** each image resized to 64 × 64, then HOG texture (324), per-channel colour histograms (48) and 9 image statistics (channel means/stds, grey mean/std, mean saturation).
+- **Pipeline:** stratified 80/20 split (train 319, test 80, `random_state=42`) → StandardScaler → PCA to 50 components (87.44% of variance) → five classifiers on the same split.
+- **Validation:** SVM train accuracy 0.9655 vs test 0.8625 — a gap of 0.103, which the notebook's own rule calls overfitting (gap above 0.10), though only just above the line. Final prediction demo: **2 of 3** test samples correct (sample 0 missed a DR case; samples 1 and 2 correct).
+
 ## Graphs
-![Target balance](outputs/figures/eda05_target_balance.png)
-![Sample images](outputs/figures/eda08_sample_images.png)
-![PCA scatter](outputs/figures/eda21_pca_scatter.png)
-![Confusion matrix](outputs/figures/confusion_matrix_svm_rbf.png)
-![ROC curve](outputs/figures/roc_curve.png)
-![Learning curve](outputs/figures/learning_curve.png)
-## What's inside
-- `diabetic-retinopathy-97-82.ipynb` — clean notebook: 42 code cells only (0 markdown cells), 30 EDA code cells (EDA 1–EDA 30), HOG + colour-histogram features, PCA, Logistic Regression and SVM, validation (CV, confusion matrix, ROC, classification report, learning curve)
-- `data/No_DR/` — 200 No_DR images (subsample)
-- `data/DR/` — 200 DR images (subsample)
-- `outputs/figures/` — 24 PNG charts
-- `outputs/tables/` — 25 CSV tables (model comparison, CV, classification report, dataset summary, …)
-## How to run
-```bash
-cd 33-diabetic-retinopathy-97-82
-~/workspace/venv_nb/bin/python -m nbconvert --to notebook --execute \
-diabetic-retinopathy-97-82.ipynb \
---output diabetic-retinopathy-97-82.ipynb \
---ExecutePreprocessor.timeout=1800
-```
-Runs in about 8 minutes and regenerates `outputs/figures/` and `outputs/tables/`.
+
+![Test accuracy by model](figures/model_comparison.png)
+
+![ROC AUC by model](figures/roc_auc_comparison.png)
+
+![Confusion matrix — SVM rbf](figures/confusion_matrix.png)
+
+![SVM rbf 5-fold CV scores vs test accuracy](figures/cv_folds.png)
+
+![Learning curve — Logistic Regression](figures/learning_curve.png)
+
+![Top 12 features by correlation with label](figures/top_features_correlation.png)
+
+## Files
+
+- `33-diabetic-retinopathy-97-82-github.ipynb` — the full executed notebook (34 code cells, 0 markdown cells, 0 comments, 0 error outputs)
+- `REPORT.md` — full report: gap, innovation, methodology, dataset, results, validation, prediction demo, future plan, references, reproducibility
+- `figures/` — six PNG figures drawn from the stored numeric outputs
+
+## Run it
+
+Open the notebook and run all cells top to bottom. It reads the cached feature table `features.csv` (400 rows × 382 columns) and uses `random_state=42` throughout, so the split, the PCA and the five models are all fixed. Python 3.12, with pandas, NumPy, Pillow, scikit-image, scikit-learn, XGBoost, matplotlib and seaborn.
